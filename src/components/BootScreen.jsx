@@ -94,6 +94,7 @@ export default function BootScreen({ onComplete }) {
         fontSize: 13, padding: 24,
         userSelect: 'none',
       }}>
+        
         {postLines.map((line, i) => {
           if (line === 'Memory Test: ') {
             return <div key={i}>{line}<span style={{ color: '#fff' }}>{memCount}K</span></div>
@@ -101,8 +102,16 @@ export default function BootScreen({ onComplete }) {
           if (line === 'Extended Memory: ') {
             return <div key={i}>{line}<span style={{ color: '#fff' }}>{extMem}K</span></div>
           }
-          return <div key={i} style={{ color: line.startsWith('Primary') || line.startsWith('CD') ? '#fff' : '#C0C0C0' }}>{line || '\u00A0'}</div>
+          // Guard: empty string or undefined → render a blank line
+          if (!line) return <div key={i}>&nbsp;</div>
+          return (
+            <div key={i} style={{ color: line.startsWith('Primary') || line.startsWith('CD') ? '#fff' : '#C0C0C0' }}>
+              {line}
+            </div>
+          )
         })}
+
+
       </div>
     )
   }
