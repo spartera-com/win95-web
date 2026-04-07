@@ -4,6 +4,7 @@ const WindowContext = createContext(null)
 
 let globalZ = 100
 let winIdSeq = 0
+const MIN_W = 200, MIN_H = 120
 
 function reducer(state, action) {
   switch (action.type) {
@@ -14,16 +15,10 @@ function reducer(state, action) {
       return {
         ...state,
         windows: [...state.windows, {
-          id:        action.id,
-          appId:     action.appId,
-          title:     action.title,
-          x:         action.x ?? (80 + cascade),
-          y:         action.y ?? (40 + cascade),
-          w:         action.w ?? 500,
-          h:         action.h ?? 380,
-          z:         globalZ,
-          minimized: false,
-          maximized: false,
+          id: action.id, appId: action.appId, title: action.title,
+          x: action.x ?? (80 + cascade), y: action.y ?? (40 + cascade),
+          w: action.w ?? 500, h: action.h ?? 380,
+          z: globalZ, minimized: false, maximized: false,
         }],
       }
     }
@@ -46,6 +41,19 @@ function reducer(state, action) {
           w.id === action.id ? { ...w, x: Math.max(0, action.x), y: Math.max(0, action.y) } : w
         ),
       }
+    case 'RESIZE':
+      return {
+        ...state,
+        windows: state.windows.map(w =>
+          w.id === action.id ? {
+            ...w,
+            x: Math.max(0, action.x),
+            y: Math.max(0, action.y),
+            w: Math.max(MIN_W, action.w),
+            h: Math.max(MIN_H, action.h),
+          } : w
+        ),
+      }
     default:
       return state
   }
@@ -54,7 +62,7 @@ function reducer(state, action) {
 export function WindowProvider({ children }) {
   const [state, dispatch] = useReducer(reducer, { windows: [] })
 
-  const openApp = useCallback((appId, appDef) => {
+  const openApp        = useCallback((appId, appDef) => {
     winIdSeq++
     const id = `${appId}-${winIdSeq}`
     dispatch({ type: 'OPEN', id, appId, title: appDef.title, w: appDef.w, h: appDef.h })
@@ -67,6 +75,7 @@ export function WindowProvider({ children }) {
   const maximizeWindow = useCallback(id => dispatch({ type: 'MAXIMIZE', id }), [])
   const restoreWindow  = useCallback(id => dispatch({ type: 'RESTORE',  id }), [])
   const moveWindow     = useCallback((id, x, y) => dispatch({ type: 'MOVE', id, x, y }), [])
+  const resizeWindow   = useCallback((id, x, y, w, h) => dispatch({ type: 'RESIZE', id, x, y, w, h }), [])
 
   const activeWindowId = [...state.windows]
     .filter(w => !w.minimized)
@@ -74,9 +83,9 @@ export function WindowProvider({ children }) {
 
   return (
     <WindowContext.Provider value={{
-      windows: state.windows,
-      activeWindowId,
-      openApp, closeWindow, focusWindow, minimizeWindow, maximizeWindow, restoreWindow, moveWindow,
+      windows: state.windows, activeWindowId,
+      openApp, closeWindow, focusWindow, minimizeWindow,
+      maximizeWindow, restoreWindow, moveWindow, resizeWindow,
     }}>
       {children}
     </WindowContext.Provider>
